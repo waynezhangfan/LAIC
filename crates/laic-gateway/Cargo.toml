@@ -1,0 +1,73 @@
+[package]
+name = "laic-gateway"
+version = "0.1.0"
+edition = "2021"
+description = "LAIC Remote Gateway - Cross-machine Provider/Consumer communication"
+license = "MIT OR Apache-2.0"
+
+[features]
+default = []
+# Enable insecure TLS mode for development/testing only
+# WARNING: Do not enable in production!
+dangerous-insecure-tls = []
+# Enable Prometheus metrics endpoint (--metrics-bind <addr>)
+prometheus = ["metrics-exporter-prometheus"]
+
+[dependencies]
+# Protocol serialization
+prost = "0.13"
+prost-types = "0.13"
+
+# QUIC transport
+quinn = "0.11"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+rustls-pemfile = "2"
+rcgen = "0.13"
+
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["codec"] }
+
+# Local IPC bridge
+laic-sdk = { path = "../laic-sdk" }
+laic-core = { path = "../laic-core" }
+
+# Observability
+metrics = "0.24"
+metrics-exporter-prometheus = { version = "0.16", optional = true }
+
+# Utilities
+bytes = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ring = "0.17"
+subtle = "2"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+
+[build-dependencies]
+prost-build = "0.13"
+
+[dev-dependencies]
+tokio-test = "0.4"
+criterion = { workspace = true }
+laic-gateway = { path = ".", features = ["dangerous-insecure-tls"] }
+laic-test-utils = { path = "../laic-test-utils" }
+
+[[bin]]
+name = "laic-gateway"
+path = "src/bin/gateway.rs"
+
+[[bench]]
+name = "gateway_latency"
+harness = false
+
+[[bench]]
+name = "gateway_throughput"
+harness = false
+
+[[bench]]
+name = "gateway_blob"
+harness = false

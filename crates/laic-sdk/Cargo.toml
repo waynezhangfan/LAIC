@@ -1,0 +1,14 @@
+[package]
+name = "laic-sdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+laic-core.workspace = true
+laic-transport.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+thiserror.workspace = true

@@ -1,0 +1,471 @@
+// LAIC Remote Gateway Protocol
+// Version: 1.2.0 (add Priority enum + BroadcastRequest/Response)
+syntax = "proto3";
+package laic.protocol.v1;
+
+// ============================================
+// Basic Types
+// ============================================
+
+message ProtocolVersion {
+  uint32 major = 1;
+  uint32 minor = 2;
+  uint32 patch = 3;
+}
+
+// RequestId uniquely identifies a request across the connection.
+// For streaming, the same RequestId identifies the entire stream lifecycle.
+message RequestId {
+  uint64 connection_id = 1;  // Gateway-assigned, globally unique
+  uint64 sequence_id = 2;    // Client-assigned, monotonic per connection
+}
+
+message Timestamp {
+  int64 seconds = 1;
+  int32 nanos = 2;
+}
+
+// ============================================
+// Capabilities
+// ============================================
+
+message Capabilities {
+  bool supports_streaming = 1;
+  bool supports_blob = 2;
+  bool supports_backpressure = 3;
+  bool supports_compression = 4;
+
+  // Blob constraints
+  uint64 max_blob_size = 10;
+  uint32 max_blob_chunk_size = 11;
+
+  // Streaming constraints
+  uint32 max_concurrent_streams = 20;
+  uint32 stream_buffer_capacity = 21;  // Credit-based flow control
+
+  // Concurrency limits (for non-streaming calls)
+  uint32 max_concurrent_calls = 25;
+
+  repeated CompressionAlgorithm compression_algorithms = 30;
+}
+
+enum CompressionAlgorithm {
+  COMPRESSION_NONE = 0;
+  COMPRESSION_LZ4 = 1;
+  COMPRESSION_ZSTD = 2;
+}
+
+// Message delivery priority (matches laic-core Priority encoding).
+enum Priority {
+  PRIORITY_NORMAL = 0;
+  PRIORITY_HIGH = 1;
+  PRIORITY_EMERGENCY = 2;
+}
+
+// ============================================
+// Top-Level Messages
+// ============================================
+
+message Request {
+  RequestId id = 1;
+  Timestamp timestamp = 2;
+
+  oneof payload {
+    HandshakeRequest handshake = 10;
+    CallRequest call = 11;
+    CancelRequest cancel = 12;      // NEW: explicit cancel
+    StreamRequest stream = 13;
+    BlobRequest blob = 14;
+    ControlRequest control = 15;
+    BroadcastRequest broadcast = 16; // Phase 13.4: remote → local broadcast
+  }
+}
+
+message Response {
+  RequestId id = 1;
+  Timestamp timestamp = 2;
+
+  oneof payload {
+    HandshakeResponse handshake = 10;
+    CallResponse call = 11;
+    CancelResponse cancel = 12;     // NEW: cancel acknowledgment
+    StreamResponse stream = 13;
+    BlobResponse blob = 14;
+    ControlResponse control = 15;
+    BroadcastResponse broadcast = 16; // Phase 13.4
+    ErrorResponse error = 20;       // Unified error channel
+  }
+}
+
+// ============================================
+// Handshake
+// ============================================
+
+message HandshakeRequest {
+  ProtocolVersion client_version = 1;
+  Capabilities client_capabilities = 2;
+  AuthInfo auth = 3;
+  string client_id = 4;
+  string client_name = 5;
+
+  // Level 1 trust: pinned server certificate fingerprint (optional)
+  // If provided, client will verify server cert matches this fingerprint
+  bytes expected_server_fingerprint = 10;
+}
+
+message HandshakeResponse {
+  ProtocolVersion server_version = 1;
+  Capabilities negotiated_capabilities = 2;
+  uint64 connection_id = 3;
+  uint32 heartbeat_interval_ms = 4;
+
+  // Server certificate fingerprint for client to pin (Level 1 trust)
+  bytes server_fingerprint = 10;
+
+  // Supported version range (for version negotiation failure diagnosis)
+  ProtocolVersion min_supported_version = 20;
+  ProtocolVersion max_supported_version = 21;
+}
+
+message AuthInfo {
+  oneof method {
+    NoAuth no_auth = 1;
+    TokenAuth token = 2;
+    // Note: For mTLS, identity is verified at TLS layer, not here
+  }
+}
+
+message NoAuth {}
+
+message TokenAuth {
+  string token = 1;
+  string token_type = 2;  // "bearer", "api_key", etc.
+}
+
+// ============================================
+// Call (RPC) - aligned with LAIC skill_id
+// ============================================
+
+message CallRequest {
+  string skill_id = 1;            // CHANGED: was service_name + method_name
+  bytes payload = 2;
+  uint32 timeout_ms = 10;
+  map<string, string> metadata = 11;
+
+  // OPTIONAL: explicit provider_name (IPC service name) for routing/connection selection.
+  //
+  // Backward-compatibility note:
+  // - New gateway prefers this field if non-empty.
+  // - If empty, gateway may fallback to metadata["provider_name"], then skill_id (legacy behavior).
+  string provider_name = 12;
+}
+
+message CallResponse {
+  bytes payload = 1;              // CHANGED: removed success bool
+  map<string, string> metadata = 2;
+  // Errors go through Response.error, not here
+}
+
+// NEW: Explicit cancel request
+message CancelRequest {
+  RequestId target_request = 1;   // The request to cancel
+  string reason = 2;
+}
+
+message CancelResponse {
+  bool acknowledged = 1;
+}
+
+// ============================================
+// Broadcast (Phase 13.4)
+// ============================================
+
+// Remote-to-local broadcast: gateway publishes to a local topic/emergency
+// channel on behalf of a remote client.
+message BroadcastRequest {
+  string topic_name = 1;             // Topic name (without laic/topic/ prefix)
+  bytes payload = 2;
+  map<string, string> metadata = 3;
+  Priority priority = 4;            // NORMAL/HIGH → laic/topic/, EMERGENCY → laic/emergency/
+}
+
+message BroadcastResponse {}         // Empty ack — fire-and-forget semantics
+
+// ============================================
+// Streaming - uses RequestId for correlation
+// ============================================
+
+message StreamRequest {
+  string skill_id = 1;            // CHANGED: was service_name
+  oneof action {
+    StreamStart start = 10;
+    StreamData data = 11;
+    StreamEnd end = 12;
+    StreamCancel cancel = 13;
+    StreamDataAck ack = 14;       // NEW: Client ACK for server-sent chunks
+  }
+}
+
+message StreamStart {
+  uint32 initial_window = 1;      // Initial credit (number of chunks)
+  map<string, string> metadata = 2;
+  bytes initial_payload = 3;      // Optional initial payload forwarded to provider
+}
+
+message StreamData {
+  bytes chunk = 1;
+  uint64 sequence = 2;            // Monotonic sequence for ordering
+}
+
+message StreamEnd {}              // CHANGED: removed success/error_message
+
+message StreamCancel {
+  string reason = 1;
+}
+
+message StreamResponse {
+  oneof payload {
+    StreamStartAck start_ack = 1;
+    StreamDataAck data_ack = 2;
+    StreamChunk chunk = 3;
+    StreamEndAck end_ack = 4;
+    // Errors go through Response.error
+  }
+}
+
+message StreamStartAck {
+  uint32 initial_window = 1;      // Server's initial credit grant
+}
+
+// Credit-based flow control (aligned with local IpcStreamAck)
+message StreamDataAck {
+  uint64 acked_sequence = 1;      // Highest contiguous sequence acked
+  uint32 window_update = 2;       // Additional credit granted
+}
+
+message StreamChunk {
+  bytes data = 1;
+  uint64 sequence = 2;
+  bool is_final = 3;
+}
+
+message StreamEndAck {
+  uint64 total_bytes = 1;
+}
+
+// ============================================
+// Blob Transfer
+// ============================================
+
+message BlobRequest {
+  oneof action {
+    BlobUploadStart upload_start = 1;
+    BlobUploadChunk upload_chunk = 2;
+    BlobUploadEnd upload_end = 3;
+    BlobDownloadRequest download = 4;
+    BlobDeleteRequest delete = 5;   // NEW: explicit delete
+  }
+}
+
+message BlobUploadStart {
+  string blob_id = 1;
+  uint64 total_size = 2;
+  string content_type = 3;
+  bytes checksum = 4;               // SHA-256
+  uint32 ttl_seconds = 5;
+}
+
+message BlobUploadChunk {
+  string blob_id = 1;
+  uint64 offset = 2;
+  bytes data = 3;
+  uint32 chunk_index = 4;
+}
+
+message BlobUploadEnd {
+  string blob_id = 1;
+  bytes final_checksum = 2;
+}
+
+message BlobDownloadRequest {
+  string blob_id = 1;
+  uint64 offset = 2;                // For resume support
+  uint64 length = 3;                // 0 = entire blob
+}
+
+// NEW: Explicit blob deletion
+message BlobDeleteRequest {
+  string blob_id = 1;
+}
+
+message BlobResponse {
+  oneof payload {
+    BlobUploadStartAck upload_start_ack = 1;
+    BlobUploadChunkAck upload_chunk_ack = 2;
+    BlobUploadEndAck upload_end_ack = 3;
+    BlobDownloadResponse download = 4;
+    BlobDeleteResponse delete = 5;  // NEW
+    // Errors go through Response.error
+  }
+}
+
+message BlobUploadStartAck {
+  string blob_id = 1;
+  uint32 max_chunk_size = 2;
+}
+
+message BlobUploadChunkAck {
+  string blob_id = 1;
+  uint32 chunk_index = 2;
+}
+
+message BlobUploadEndAck {
+  string blob_id = 1;
+  bool checksum_valid = 2;
+}
+
+message BlobDownloadResponse {
+  string blob_id = 1;
+  uint64 total_size = 2;
+  uint64 offset = 3;
+  bytes data = 4;
+  bool is_final = 5;
+}
+
+// NEW
+message BlobDeleteResponse {
+  string blob_id = 1;
+}
+
+// ============================================
+// Control Messages
+// ============================================
+
+message ControlRequest {
+  oneof action {
+    PingRequest ping = 1;
+    ServiceDiscoveryRequest discovery = 2;
+  }
+}
+
+message PingRequest {
+  Timestamp client_time = 1;
+}
+
+message ServiceDiscoveryRequest {
+  string pattern = 1;             // Glob pattern for skill_id matching
+}
+
+message ControlResponse {
+  oneof payload {
+    PongResponse pong = 1;
+    ServiceDiscoveryResponse discovery = 2;
+  }
+}
+
+message PongResponse {
+  Timestamp client_time = 1;
+  Timestamp server_time = 2;
+}
+
+message ServiceDiscoveryResponse {
+  repeated ServiceInfo services = 1;
+}
+
+message ServiceInfo {
+  string skill_id = 1;            // CHANGED: was service_name
+  string version = 2;
+  ServiceStatus status = 3;
+  Capabilities capabilities = 4;
+  map<string, string> metadata = 5;
+
+  // Reserved for future routing (not implemented in P6)
+  string instance_id = 10;        // NEW: for multi-instance routing
+  string node_id = 11;            // NEW: for multi-node routing
+  string namespace = 12;          // NEW: for namespace isolation
+  string provider_name = 13;      // P11: IPC provider name for this skill
+}
+
+enum ServiceStatus {
+  SERVICE_STATUS_UNKNOWN = 0;
+  SERVICE_STATUS_HEALTHY = 1;
+  SERVICE_STATUS_DEGRADED = 2;
+  SERVICE_STATUS_UNHEALTHY = 3;
+}
+
+// ============================================
+// Unified Error Response
+// ============================================
+
+message ErrorResponse {
+  ErrorCode code = 1;
+  string message = 2;
+  bool retryable = 3;
+  uint32 retry_after_ms = 4;      // Hint for retryable errors
+
+  // Structured error details (optional)
+  oneof details {
+    HandshakeErrorDetails handshake = 10;
+    StreamErrorDetails stream = 11;
+    BlobErrorDetails blob = 12;
+  }
+}
+
+// Structured details for specific error types
+message HandshakeErrorDetails {
+  ProtocolVersion min_supported = 1;
+  ProtocolVersion max_supported = 2;
+}
+
+message StreamErrorDetails {
+  uint64 last_acked_sequence = 1;
+}
+
+message BlobErrorDetails {
+  string blob_id = 1;
+  uint64 expected_size = 2;
+  uint64 received_size = 3;
+}
+
+enum ErrorCode {
+  // General errors (0-99)
+  ERROR_UNKNOWN = 0;
+  ERROR_INTERNAL = 1;
+  ERROR_INVALID_REQUEST = 2;
+  ERROR_TIMEOUT = 3;
+  ERROR_CANCELLED = 4;
+
+  // Connection errors (100-199)
+  ERROR_CONNECTION_CLOSED = 100;
+  ERROR_CONNECTION_RESET = 101;
+  ERROR_HANDSHAKE_FAILED = 102;
+  ERROR_VERSION_MISMATCH = 103;
+  ERROR_CAPABILITY_MISMATCH = 104;
+
+  // Authentication errors (200-299)
+  ERROR_UNAUTHENTICATED = 200;
+  ERROR_PERMISSION_DENIED = 201;
+  ERROR_TOKEN_EXPIRED = 202;
+  ERROR_FINGERPRINT_MISMATCH = 203;  // NEW: Level 1 trust failure
+
+  // Service errors (300-399)
+  ERROR_SKILL_NOT_FOUND = 300;       // CHANGED: was SERVICE_NOT_FOUND
+  ERROR_SKILL_UNAVAILABLE = 301;     // CHANGED: was SERVICE_UNAVAILABLE
+
+  // Resource errors (400-499)
+  ERROR_RESOURCE_EXHAUSTED = 400;
+  ERROR_QUOTA_EXCEEDED = 401;
+  ERROR_RATE_LIMITED = 402;
+
+  // Stream errors (500-599)
+  ERROR_STREAM_CANCELLED = 500;
+  ERROR_STREAM_TIMEOUT = 501;
+  ERROR_STREAM_FLOW_CONTROL = 502;
+
+  // Blob errors (600-699)
+  ERROR_BLOB_NOT_FOUND = 600;
+  ERROR_BLOB_TOO_LARGE = 601;
+  ERROR_BLOB_CHECKSUM_MISMATCH = 602;
+  ERROR_BLOB_EXPIRED = 603;
+  ERROR_BLOB_TRANSFER_FAILED = 604;
+}

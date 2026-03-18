@@ -1,0 +1,40 @@
+# Rust build artifacts
+target/
+Cargo.lock.bak
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Node.js
+node_modules/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Internal session/AI files
+.claude/
+.codex/
+.GPT/
+
+# Logs
+*.log
+
+# Certificates (generated at runtime)
+*.pem
+*.key
+*.crt
+*.p12

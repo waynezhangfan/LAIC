@@ -1,0 +1,25 @@
+[package]
+name = "laicc"
+version.workspace = true
+edition.workspace = true
+description = "LAIC IDL compiler — parses .laic files and generates typed code"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+pest = "2.7"
+pest_derive = "2.7"
+thiserror.workspace = true
+clap = { version = "4", features = ["derive"], optional = true }
+colored = { version = "2", optional = true }
+
+[features]
+cli = ["clap", "colored"]
+
+[[bin]]
+name = "laicc"
+path = "src/bin/laicc.rs"
+required-features = ["cli"]
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,110 @@
+# LAIC Gateway Configuration
+#
+# Copy this file and modify as needed:
+#   cp config/gateway.example.toml config/gateway.toml
+#   laic-gateway --config config/gateway.toml
+#
+# Configuration priority (highest wins):
+#   1. CLI flags (e.g. --bind 0.0.0.0:5555)
+#   2. Environment variables (LAIC_GATEWAY_*)
+#   3. This config file
+#   4. Built-in defaults
+#
+# Environment variables:
+#   LAIC_GATEWAY_BIND             - Bind address
+#   LAIC_GATEWAY_MAX_CONNECTIONS  - Max concurrent connections
+#   LAIC_GATEWAY_IDLE_TIMEOUT     - Idle timeout in seconds
+#   LAIC_GATEWAY_CLEANUP_INTERVAL - Cleanup sweep interval in seconds
+#   LAIC_GATEWAY_SHUTDOWN_TIMEOUT - Graceful shutdown timeout in seconds
+#   LAIC_GATEWAY_METRICS_BIND     - Prometheus metrics endpoint address
+#   LAIC_GATEWAY_CLIENT_CA_PATH   - Client CA PEM path (enables mTLS)
+#   LAIC_GATEWAY_REQUIRE_CLIENT_CERT - Require client cert (true/false)
+
+# ---------------------------------------------------------------------------
+# Network
+# ---------------------------------------------------------------------------
+
+# QUIC bind address.
+# Default: "127.0.0.1:4433"
+bind_addr = "127.0.0.1:4433"
+
+# Maximum number of concurrent QUIC connections.
+# Default: 100
+max_connections = 100
+
+# ---------------------------------------------------------------------------
+# Lifecycle
+# ---------------------------------------------------------------------------
+
+# Time in seconds before idle routes are cleaned up.
+# Set to 0 to disable route expiration.
+# Default: 300 (5 minutes)
+idle_timeout_secs = 300
+
+# Interval in seconds between periodic cleanup sweeps.
+# Set to 0 to disable periodic cleanup.
+# Default: 60 (1 minute)
+cleanup_interval_secs = 60
+
+# Graceful shutdown timeout in seconds.
+# After receiving SIGTERM/Ctrl+C, the gateway waits this long for
+# in-flight requests to complete before forcing shutdown.
+# Default: 30
+shutdown_timeout_secs = 30
+
+# ---------------------------------------------------------------------------
+# TLS
+# ---------------------------------------------------------------------------
+[tls]
+
+# Path to PEM-encoded server certificate.
+# When both cert_path and key_path are set, the gateway loads
+# certificates from disk instead of generating self-signed certs.
+# cert_path = "/etc/laic/server.pem"
+
+# Path to PEM-encoded private key (PKCS#8 or PKCS#1 RSA).
+# key_path = "/etc/laic/server.key"
+
+# Subject Alternative Names for self-signed certificate generation.
+# Only used when cert_path/key_path are not set.
+# Default: ["localhost", "127.0.0.1", "::1"]
+# subject_alt_names = ["my-host.example.com", "192.168.1.100"]
+
+# Path to PEM-encoded CA certificate for client verification (mTLS).
+# When set, the gateway verifies client certificates signed by this CA.
+# Default: not set (mTLS disabled)
+#
+# client_ca_path = "/etc/laic/client-ca.pem"
+
+# Require a valid client certificate for mTLS connections.
+# Only effective when client_ca_path is set.
+# When false (default), client certs are verified if presented but
+# unauthenticated clients are still allowed.
+# When true, TLS handshake fails without a valid client certificate.
+#
+# require_client_cert = false
+
+# ---------------------------------------------------------------------------
+# Authentication
+# ---------------------------------------------------------------------------
+[auth]
+
+# Pre-shared authentication tokens.
+# When non-empty, clients must include "auth_token" in their
+# request metadata matching one of these values.
+# Token comparison uses constant-time equality to prevent timing attacks.
+# When empty (default), authentication is disabled (NoopAuthenticator).
+#
+# tokens = ["my-secret-token-1", "my-secret-token-2"]
+
+# ---------------------------------------------------------------------------
+# Observability
+# ---------------------------------------------------------------------------
+
+# Prometheus metrics endpoint bind address.
+# Requires compiling with --features prometheus.
+# When set, exposes /metrics at this HTTP address.
+# CLI: --metrics-bind 127.0.0.1:9090
+# Default: disabled
+#
+# metrics_bind = "127.0.0.1:9090"

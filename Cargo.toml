@@ -1,0 +1,50 @@
+[workspace]
+resolver = "2"
+
+members = [
+    "crates/laic-core",
+    "crates/laic-transport",
+    "crates/laic-sdk",
+    "crates/laic-gateway",
+    "crates/laic-test-utils",
+    "crates/laicc",
+    "examples/hello-skill",
+    "tools/laic-inspect",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/waynezhangfan/LAIC"
+description = "Open interconnect for fast, local-first and network-capable communication between LLMs and agents"
+rust-version = "1.75"
+
+[workspace.dependencies]
+# Core
+tokio = { version = "1.35", features = ["full"] }
+thiserror = "1.0"
+tracing = "0.1"
+
+# Serialization
+capnp = "0.19"
+capnpc = "0.19"
+arrow = { version = "53", default-features = false, features = ["ipc"] }
+
+# IPC
+iceoryx2 = "0.4"
+
+# Async
+async-trait = "0.1"
+futures = "0.3"
+pin-project-lite = "0.2"
+
+# Dev dependencies
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+criterion = { version = "0.5", features = ["html_reports"] }
+proptest = "1.4"
+
+# Internal crates
+laic-core = { path = "crates/laic-core" }
+laic-transport = { path = "crates/laic-transport" }
+laic-sdk = { path = "crates/laic-sdk" }

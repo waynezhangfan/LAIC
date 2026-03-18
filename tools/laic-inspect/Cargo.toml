@@ -1,0 +1,16 @@
+[package]
+name = "laic-inspect"
+version = "0.1.0"
+edition = "2021"
+description = "LAIC debugging and inspection tool"
+
+[[bin]]
+name = "laic-inspect"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+iceoryx2 = { workspace = true }
+laic-core = { path = "../../crates/laic-core" }
+laic-transport = { path = "../../crates/laic-transport" }
+colored = "2"

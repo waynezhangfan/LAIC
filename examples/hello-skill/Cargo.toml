@@ -1,0 +1,37 @@
+[package]
+name = "hello-skill"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+laic-sdk.workspace = true
+laic-core.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+async-trait.workspace = true
+clap = { version = "4.4", features = ["derive"] }
+
+[dev-dependencies]
+criterion.workspace = true
+laic-test-utils = { path = "../../crates/laic-test-utils" }
+
+[[bin]]
+name = "provider"
+path = "src/bin/provider.rs"
+
+[[bin]]
+name = "consumer"
+path = "src/bin/consumer.rs"
+
+[[bench]]
+name = "throughput"
+harness = false
+
+[[bench]]
+name = "latency"
+harness = false
+
+[[bench]]
+name = "zero_copy"
+harness = false

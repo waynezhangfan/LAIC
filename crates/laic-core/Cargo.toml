@@ -1,0 +1,28 @@
+[package]
+name = "laic-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+capnp.workspace = true
+arrow.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Security", "Win32_System_Threading", "Win32_Foundation"] }
+
+[target.'cfg(not(target_os = "windows"))'.dependencies]
+libc = "0.2"
+
+[build-dependencies]
+capnpc = "0.19"
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "arrow_serialization"
+harness = false
