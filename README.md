@@ -18,7 +18,7 @@ LAIC addresses this with two transport layers:
 
 | Layer | Mechanism | Use case |
 |-------|-----------|----------|
-| Local IPC | Shared memory via [iceoryx2](https://github.com/eclipse-iceoryx/iceoryx2) | Same-machine, zero-copy, sub-microsecond |
+| Local IPC | Shared memory via [iceoryx2](https://github.com/eclipse-iceoryx/iceoryx2) | Same-machine, zero-copy, microsecond-scale |
 | Remote gateway | QUIC via [Quinn](https://github.com/quinn-rs/quinn) | Cross-machine, encrypted, low-latency |
 
 Both layers use the same skill contract model, so a skill works identically whether its consumer is local or remote.
@@ -56,7 +56,17 @@ Both layers use the same skill contract model, so a skill works identically whet
 
 ## Quickstart
 
-**Prerequisites:** Rust stable (see `rust-toolchain.toml`)
+**Prerequisites:**
+- Rust stable (see `rust-toolchain.toml`)
+- Cap'n Proto compiler (`capnproto` on Ubuntu/Debian)
+- Protocol Buffers compiler (`protobuf-compiler` on Ubuntu/Debian)
+- libclang development package (`libclang-dev` on Ubuntu/Debian)
+
+On Ubuntu/Debian:
+
+```bash
+sudo apt-get install -y capnproto protobuf-compiler libclang-dev
+```
 
 ```bash
 git clone https://github.com/waynezhangfan/LAIC.git
