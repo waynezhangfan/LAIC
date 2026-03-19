@@ -1,11 +1,3 @@
-[env]
-# Windows: LLVM path (required by bindgen)
-LIBCLANG_PATH = { value = "C:/Program Files/LLVM/bin", force = true, relative = false }
-# Cap'n Proto compiler path
-PATH = { value = "C:/capnproto;${PATH}", force = false }
-# Protobuf compiler path (required by prost-build)
-PROTOC = { value = "C:/protobuf/bin/protoc.exe", force = false, relative = false }
-
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
 
