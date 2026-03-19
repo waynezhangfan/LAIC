@@ -59,10 +59,7 @@ fn test_python_arrow_roundtrip() {
     let laic_arrow_dir = root.join("sdk").join("python-ipc");
     let has_laic_arrow = Command::new(&python)
         .args(["-c", "import laic_arrow"])
-        .env(
-            "PYTHONPATH",
-            laic_arrow_dir.to_string_lossy().as_ref(),
-        )
+        .env("PYTHONPATH", laic_arrow_dir.to_string_lossy().as_ref())
         .output()
         .map(|o| o.status.success())
         .unwrap_or(false);
