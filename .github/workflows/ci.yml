@@ -28,7 +28,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y capnproto protobuf-compiler
+          sudo apt-get install -y capnproto protobuf-compiler libclang-dev
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -42,7 +42,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y capnproto protobuf-compiler
+          sudo apt-get install -y capnproto protobuf-compiler libclang-dev
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build --workspace
 
@@ -54,6 +54,6 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y capnproto protobuf-compiler
+          sudo apt-get install -y capnproto protobuf-compiler libclang-dev
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --workspace
