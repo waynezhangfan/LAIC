@@ -136,8 +136,8 @@ LAIC is in active development. The current release covers:
 - ✅ Remote gateway (QUIC + TLS/mTLS)
 - ✅ Request/response, streaming, bidirectional, and blob patterns
 - ✅ Rust SDK (`laic-sdk`)
-- 🔜 Python SDK (`sdk/python`, `sdk/python-ipc`) — in progress
-- 🔜 TypeScript SDK (`sdk/typescript`) — in progress
+- 🔜 Python SDK — planned (not included in this release)
+- 🔜 TypeScript SDK — planned (not included in this release)
 
 See [docs/roadmap.md](docs/roadmap.md) for the full roadmap.
 

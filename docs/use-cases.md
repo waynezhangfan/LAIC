@@ -132,13 +132,14 @@ Machine A (GPU)                    Machine B (CPU)
 
 ---
 
-## 7. Python AI Ecosystem Integration
+## 7. Python AI Ecosystem Integration (Planned)
 
 **Scenario**: A Python-based AI application (LangChain, AutoGen, custom agent) needs to communicate with a Rust-based skill provider at low latency.
 
-LAIC provides a Python binding (`sdk/python-ipc`) built with PyO3 that exposes the same IPC primitives:
+A future Python binding built with PyO3 will expose the same IPC primitives. The planned API shape:
 
 ```python
+# Planned — not yet implemented
 import laic_ipc
 
 client = laic_ipc.IpcClient("my-agent")
@@ -152,9 +153,9 @@ for chunk in client.stream("llm", prompt_bytes, provider_name="llm"):
     print(chunk.decode())
 ```
 
-The Python binding is zero-copy where possible: large responses can be read directly from shared memory via `memoryview` without copying into Python heap.
+The binding will target zero-copy where possible: large responses read directly from shared memory via `memoryview` without copying into Python heap.
 
-> **Note**: The Python SDK (`sdk/python-ipc`) is currently deferred from the first public release. It will be included in a subsequent release after validation.
+> **Status**: The Python SDK is deferred from this release. Only the protocol definition file (`sdk/python/proto/laic_protocol.proto`) is included in the current snapshot. Implementation will follow in a subsequent release.
 
 ---
 

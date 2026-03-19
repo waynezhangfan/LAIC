@@ -46,16 +46,18 @@ This document describes the current implementation status and planned future wor
 
 ### Near-term
 
-**Python SDK** (`sdk/python-ipc`, `sdk/python`)
+**Python SDK** (planned)
 - PyO3 binding for local IPC (`laic_ipc` Python module)
 - `IpcClient` — call, stream, bidi_stream from Python
 - `IpcProvider` — host a skill from Python
 - Zero-copy response reading via `memoryview`
 - Gateway client SDK for cross-machine Python access
+- Only the protocol definition file (`sdk/python/proto/laic_protocol.proto`) is included in this release
 
-**TypeScript SDK** (`sdk/typescript`)
+**TypeScript SDK** (planned)
 - Gateway client for browser and Node.js environments
 - Protobuf-based request/response over QUIC (Node.js) or WebTransport (browser)
+- Only the protocol definition file (`sdk/typescript/proto/laic_protocol.proto`) is included in this release
 
 **laicc compiler**
 - Full `.laic` skill contract file parsing
