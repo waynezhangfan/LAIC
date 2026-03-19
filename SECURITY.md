@@ -10,7 +10,7 @@
 
 Please do **not** report security vulnerabilities through public GitHub issues.
 
-Instead, report them by emailing the maintainers directly. You can find contact information in the repository's GitHub profile.
+Instead, report them by emailing the maintainer directly at **wayne@latrix.org**.
 
 Please include:
 

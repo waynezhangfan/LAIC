@@ -5,7 +5,16 @@ Thank you for your interest in contributing to LAIC.
 ## Getting Started
 
 1. Fork the repository and clone your fork
-2. Install Rust stable (see `rust-toolchain.toml`)
+2. Install system dependencies and Rust stable:
+
+**Ubuntu/Debian:**
+
+```bash
+sudo apt-get install -y capnproto protobuf-compiler libclang-dev
+```
+
+**Rust:** See `rust-toolchain.toml`
+
 3. Build and test:
 
 ```bash

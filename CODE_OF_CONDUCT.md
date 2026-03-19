@@ -34,7 +34,13 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainer:
+
+- **Email**: wayne@latrix.org
+- **X (Twitter)**: [@waynezhangfan](https://x.com/waynezhangfan)
+- **LinkedIn**: [waynezhangfan](https://www.linkedin.com/in/waynezhangfan)
+
+All complaints will be reviewed and investigated promptly and fairly.
 
 ## Attribution
 
